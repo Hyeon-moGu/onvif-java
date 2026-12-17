@@ -60,3 +60,59 @@ jobs:
           mvn clean deploy -B -P release -DskipTests
         env:
           GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+
+      # Keep the exact signed files deployed to Maven Central for the GitHub Release.
+      # Rebuilding would change the JAR bytes and invalidate the .asc signatures.
+      - name: Upload release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-artifacts
+          path: |
+            target/onvif-java-*.jar
+            target/onvif-java-*.pom
+            target/onvif-java-*.asc
+          if-no-files-found: error
+
+
+  # Separate job so a failed GitHub Release step can be re-run
+  # without re-running the Maven Central deployment.
+  github-release:
+    needs: publish
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download release artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: release-artifacts
+          path: dist
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          VERSION="${TAG#v}"
+          if [ ! -f "dist/onvif-java-${VERSION}.jar" ]; then
+            echo "dist/onvif-java-${VERSION}.jar not found: tag ${TAG} does not match the deployed POM version." >&2
+            ls -l dist >&2
+            exit 1
+          fi
+
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            PRERELEASE_FLAG=""
+            case "$TAG" in
+              *-*) PRERELEASE_FLAG="--prerelease" ;;
+            esac
+            gh release create "$TAG" dist/* \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "$TAG" \
+              --generate-notes \
+              --verify-tag \
+              $PRERELEASE_FLAG
+          fi

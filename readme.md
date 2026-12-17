@@ -1,6 +1,7 @@
 # ONVIF Java Async Client
 
 [![Maven Central](https://img.shields.io/maven-central/v/io.github.hyeon-mogu/onvif-java.svg?label=Maven%20Central)](https://search.maven.org/artifact/io.github.hyeon-mogu/onvif-java)
+[![CI](https://github.com/Hyeon-moGu/onvif-java/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Hyeon-moGu/onvif-java/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 
 **onvif-java** is an asynchronous Java client library for ONVIF IP cameras and video devices. It supports device discovery, media profile and URI access, continuous and absolute PTZ control, imaging, and PullPoint event subscriptions over SOAP.
